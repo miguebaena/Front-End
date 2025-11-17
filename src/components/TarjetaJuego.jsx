@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import ListaReseñas from "./ListaReseñas.jsx";
 import FormularioReseña from "./FormularioReseña.jsx";
 
-const TarjetaJuego = ({ game, onDelete, onEdit }) => {
+const TarjetaJuego = ({ game, onDelete, onEdit, onUpdateResenas }) => {
   const [editando, setEditando] = useState(false);
   const [form, setForm] = useState(game);
   const [mostrarReseñas, setMostrarReseñas] = useState(false);
@@ -18,7 +18,7 @@ const TarjetaJuego = ({ game, onDelete, onEdit }) => {
     }
   }, [mostrarReseñas, game._id]);
 
-  // 🔹 Guardar reseña en el backend
+  // 🔹 Crear reseña
   const agregarReseña = async (reseña) => {
     const nueva = { ...reseña, juego: game._id };
     try {
@@ -28,13 +28,15 @@ const TarjetaJuego = ({ game, onDelete, onEdit }) => {
         body: JSON.stringify(nueva),
       });
       const data = await res.json();
-      setReseñas([...reseñas, data]); // agregar sin recargar
+      const nuevas = [...reseñas, data];
+      setReseñas(nuevas);
+      onUpdateResenas(game._id, nuevas); //actualizar el padre
     } catch (error) {
       console.error("Error al agregar reseña:", error);
     }
   };
 
-  // 🔹 Editar reseña en el backend
+  // 🔹 Editar reseña
   const editarReseña = async (id, actualizada) => {
     try {
       const res = await fetch(`http://localhost:3000/api/resenas/${id}`, {
@@ -43,23 +45,27 @@ const TarjetaJuego = ({ game, onDelete, onEdit }) => {
         body: JSON.stringify(actualizada),
       });
       const data = await res.json();
-      setReseñas(reseñas.map((r) => (r._id === id ? data : r)));
+      const nuevas = reseñas.map((r) => (r._id === id ? data : r));
+      setReseñas(nuevas);
+      onUpdateResenas(game._id, nuevas); //actualizar el padre
     } catch (error) {
       console.error("Error al editar reseña:", error);
     }
   };
 
-  // Eliminar reseña
+  // 🔹 Eliminar reseña
   const eliminarReseña = async (id) => {
     try {
       await fetch(`http://localhost:3000/api/resenas/${id}`, { method: "DELETE" });
-      setReseñas(reseñas.filter((r) => r._id !== id));
+      const nuevas = reseñas.filter((r) => r._id !== id);
+      setReseñas(nuevas);
+      onUpdateResenas(game._id, nuevas); //actualizar el padre
     } catch (error) {
       console.error("Error al eliminar reseña:", error);
     }
   };
 
-  // Guardar cambios al editar juego
+  // 🔹 Guardar cambios al editar juego
   const handleEdit = async (e) => {
     e.preventDefault();
     try {
@@ -94,7 +100,6 @@ const TarjetaJuego = ({ game, onDelete, onEdit }) => {
             <input
               value={form.plataforma}
               onChange={(e) => setForm({ ...form, plataforma: e.target.value })}
-              placeholder="Plataforma"
             />
             <textarea
               value={form.descripcion || ""}
